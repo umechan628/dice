@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>授業用わくわくサイコロ</title>
+    <style>
+        :root {
+            --primary-color: #ff6b6b;
+            --secondary-color: #4ecdc4;
+            --accent-color: #ffe66d;
+            --bg-color: #f7f7f7;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', sans-serif;
+            background-color: var(--bg-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            touch-action: manipulation;
+        }
+
+        .container {
+            background: white;
+            padding: 2rem;
+            border-radius: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            text-align: center;
+            width: 90%;
+            max-width: 400px;
+            border: 5px solid var(--secondary-color);
+        }
+
+        h1 {
+            color: #333;
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .settings {
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        input[type="number"] {
+            width: 80px;
+            padding: 10px;
+            font-size: 1.2rem;
+            border: 3px solid var(--secondary-color);
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        #dice-display {
+            font-size: 8rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+            background: #fff;
+            border-radius: 20px;
+            transition: transform 0.1s;
+        }
+
+        .rolling {
+            animation: shake 0.1s infinite;
+        }
+
+        @keyframes shake {
+            0% { transform: translate(2px, 2px) rotate(0deg); }
+            50% { transform: translate(-2px, -2px) rotate(2deg); }
+            100% { transform: translate(2px, 2px) rotate(0deg); }
+        }
+
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            font-size: 1.5rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #d9534f;
+            transition: all 0.1s;
+            width: 100%;
+        }
+
+        button:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #d9534f;
+        }
+
+        .history {
+            margin-top: 1.5rem;
+            font-size: 0.9rem;
+            color: #777;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>🎲 だれが当たるかな？</h1>
+        
+        <div class="settings">
+            <label for="max-num">最大人数:</label>
+            <input type="number" id="max-num" value="35" min="1" max="999">
+        </div>
+
+        <div id="dice-display">?</div>
+
+        <button id="roll-btn" onclick="startRoll()">振る！</button>
+
+        <div class="history" id="history-text">前回の結果: -</div>
+    </div>
+
+    <script>
+        let isRolling = false;
+        const diceDisplay = document.getElementById('dice-display');
+        const rollBtn = document.getElementById('roll-btn');
+        const maxInput = document.getElementById('max-num');
+        const historyText = document.getElementById('history-text');
+
+        // 音を出す関数 (Web Audio API)
+        function playTone(freq, type, duration) {
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+
+            oscillator.type = type;
+            oscillator.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+
+            oscillator.start();
+            oscillator.stop(audioCtx.currentTime + duration);
+        }
+
+        function startRoll() {
+            if (isRolling) return;
+
+            const max = parseInt(maxInput.value) || 35;
+            isRolling = true;
+            diceDisplay.classList.add('rolling');
+            rollBtn.disabled = true;
+
+            let count = 0;
+            const rollInterval = setInterval(() => {
+                const randomNum = Math.floor(Math.random() * max) + 1;
+                diceDisplay.textContent = randomNum;
+                
+                // 振ってる最中の「ピコッ」という音
+                playTone(440 + (count * 20), 'sine', 0.05);
+                
+                count++;
+                if (count > 15) {
+                    clearInterval(rollInterval);
+                    finalizeRoll(max);
+                }
+            }, 80);
+        }
+
+        function finalizeRoll(max) {
+            const finalNum = Math.floor(Math.random() * max) + 1;
+            diceDisplay.textContent = finalNum;
+            diceDisplay.classList.remove('rolling');
+            
+            // 決定した時の「ジャーン！」という音
+            playTone(523.25, 'square', 0.5); // C5
+            setTimeout(() => playTone(659.25, 'square', 0.5), 50); // E5
+
+            historyText.textContent = `前回の結果: ${finalNum}`;
+            isRolling = false;
+            rollBtn.disabled = false;
+        }
+    </script>
+</body>
+</html>
